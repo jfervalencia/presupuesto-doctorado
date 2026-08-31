@@ -1,0 +1,127 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'presupuesto/reportes.css' %}">{% endblock %}
+
+{% block content %}
+<div class="reporte">
+  <p><a class="volver" href="{% url 'admin:presupuesto_periodoacademico_changelist' %}">&larr; Volver a períodos académicos</a></p>
+
+  <h1>Consolidado por período</h1>
+  <p class="subtitulo">
+    {% if hay_filtro %}Mostrando solo la selección de abajo.{% else %}Mostrando todos los estudiantes activos.{% endif %}
+  </p>
+
+  <form method="get" class="filtros">
+    <div class="campos">
+      <div>
+        <label for="id_cohortes">Cohortes (período de ingreso)</label><br>
+        <select name="cohortes" id="id_cohortes" multiple size="6">
+          {% for cohorte in todas_las_cohortes %}
+          <option value="{{ cohorte.pk }}" {% if cohorte.pk in cohortes_seleccionadas %}selected{% endif %}>{{ cohorte.codigo }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="id_estudiantes">Estudiantes específicos</label><br>
+        <select name="estudiantes" id="id_estudiantes" multiple size="6">
+          {% for estudiante in todos_los_estudiantes %}
+          <option value="{{ estudiante.pk }}" {% if estudiante.pk in estudiantes_seleccionados %}selected{% endif %}>{{ estudiante.nombre }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="acciones">
+      <button type="submit">Filtrar</button>
+      &nbsp;<a href="{% url 'admin:presupuesto_consolidado' %}">Quitar filtros (ver todos los activos)</a>
+    </div>
+  </form>
+
+  {% if resumen %}
+  <div class="tiles">
+    <div class="tile">
+      <div class="label">Total ingreso acumulado</div>
+      <div class="valor">{{ resumen.total_ingreso }}</div>
+    </div>
+    <div class="tile">
+      <div class="label">Presupuesto acumulado</div>
+      <div class="valor">{{ resumen.total_presupuesto }}</div>
+    </div>
+    <div class="tile">
+      <div class="label">Ejecutado acumulado</div>
+      <div class="valor">{{ resumen.total_ejecutado }}</div>
+    </div>
+    <div class="tile">
+      <div class="label">Flujo presupuestado final</div>
+      <div class="valor {% if resumen.flujo_presupuestado_final < 0 %}negativo{% endif %}">{{ resumen.flujo_presupuestado_final }}</div>
+    </div>
+    <div class="tile">
+      <div class="label">Flujo real final</div>
+      <div class="valor {% if resumen.flujo_real_final < 0 %}negativo{% endif %}">{{ resumen.flujo_real_final }}</div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if grafico %}
+  <div class="grafico-card">
+    <div class="titulo-grafico">Flujo de caja acumulado por período</div>
+    <svg viewBox="0 0 {{ grafico.ancho }} {{ grafico.alto }}" width="100%" height="{{ grafico.alto }}">
+      <line class="linea-cero" x1="{{ grafico.pad_izq }}" y1="{{ grafico.y_cero }}" x2="{{ grafico.ancho|add:'-20' }}" y2="{{ grafico.y_cero }}" />
+      {% for etiqueta in grafico.etiquetas_x %}
+      <text x="{{ etiqueta.x }}" y="{{ grafico.alto|add:'-8' }}" text-anchor="middle">{{ etiqueta.texto }}</text>
+      {% endfor %}
+      <polyline class="serie-presupuestado" points="{{ grafico.puntos_presupuestado }}" />
+      <polyline class="serie-real" points="{{ grafico.puntos_real }}" />
+      {% for punto in grafico.puntos_dibujo %}
+      <circle class="presupuestado" cx="{{ punto.x }}" cy="{{ punto.y_presupuestado }}" r="4">
+        <title>{{ punto.periodo }} — presupuestado: {{ punto.presupuestado }}</title>
+      </circle>
+      <circle class="real" cx="{{ punto.x }}" cy="{{ punto.y_real }}" r="4">
+        <title>{{ punto.periodo }} — real: {{ punto.real }}</title>
+      </circle>
+      {% endfor %}
+    </svg>
+    <div class="leyenda">
+      <span class="clave"><span class="punto presupuestado"></span> Flujo presupuestado</span>
+      <span class="clave"><span class="punto real"></span> Flujo real</span>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="exportar">
+    <a href="{% url 'admin:presupuesto_consolidado_pdf' %}?{{ request.GET.urlencode }}" class="button">Exportar a PDF</a>
+    <a href="{% url 'admin:presupuesto_consolidado_excel' %}?{{ request.GET.urlencode }}" class="button">Exportar a Excel</a>
+  </div>
+
+  <table class="tabla-reporte">
+    <thead>
+      <tr>
+        <th class="izq">Período</th>
+        <th>Estudiantes</th>
+        <th>Total ingreso</th>
+        <th>Bolsa (60%)</th>
+        <th>Presupuesto</th>
+        <th>Ejecutado</th>
+        <th>Flujo presupuestado</th>
+        <th>Flujo real</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for fila in filas %}
+      <tr>
+        <td class="izq">{{ fila.periodo }}</td>
+        <td>{{ fila.num_estudiantes }}</td>
+        <td>{{ fila.total_ingreso }}</td>
+        <td>{{ fila.bolsa_semestre }}</td>
+        <td>{{ fila.total_presupuesto }}</td>
+        <td>{{ fila.total_ejecutado }}</td>
+        <td class="{% if fila.flujo_presupuestado < 0 %}negativo{% endif %}">{{ fila.flujo_presupuestado }}</td>
+        <td class="{% if fila.flujo_real < 0 %}negativo{% endif %}">{{ fila.flujo_real }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8">No hay estudiantes con semestres registrados para esta selección.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

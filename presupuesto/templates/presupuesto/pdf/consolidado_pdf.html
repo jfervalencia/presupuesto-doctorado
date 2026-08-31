@@ -1,0 +1,47 @@
+<html>
+<head>
+<style>
+  body { font-family: Helvetica, sans-serif; font-size: 11px; color: #222; }
+  h1 { font-size: 16px; margin-bottom: 0; }
+  h2 { font-size: 12px; font-weight: normal; color: #555; margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+  th, td { border: 1px solid #ccc; padding: 5px 6px; text-align: right; }
+  th { background-color: #eee; }
+  td.izq, th.izq { text-align: left; }
+  .negativo { color: #b00020; font-weight: bold; }
+</style>
+</head>
+<body>
+  <h1>Consolidado — todos los estudiantes activos</h1>
+  <h2>Por período académico</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th class="izq">Período</th>
+        <th>Estudiantes</th>
+        <th>Total ingreso</th>
+        <th>Bolsa (60%)</th>
+        <th>Presupuesto</th>
+        <th>Ejecutado</th>
+        <th>Flujo presupuestado</th>
+        <th>Flujo real</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for fila in filas %}
+      <tr>
+        <td class="izq">{{ fila.periodo }}</td>
+        <td>{{ fila.num_estudiantes }}</td>
+        <td>{{ fila.total_ingreso }}</td>
+        <td>{{ fila.bolsa_semestre }}</td>
+        <td>{{ fila.total_presupuesto }}</td>
+        <td>{{ fila.total_ejecutado }}</td>
+        <td class="{% if fila.flujo_presupuestado < 0 %}negativo{% endif %}">{{ fila.flujo_presupuestado }}</td>
+        <td class="{% if fila.flujo_real < 0 %}negativo{% endif %}">{{ fila.flujo_real }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</body>
+</html>
